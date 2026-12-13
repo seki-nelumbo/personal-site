@@ -87,13 +87,13 @@
     roof: new Path2D("M-13 -33 L16 -33 L31 -16 L2 -16 Z"),
     snow: new Path2D("M-32 -15 L-14 -36 Q-4 -35 16 -36 L33 -16 Q23 -13 15 -16 Q8 -14 1 -15 L-13 -31 L-28 -14 Z"),
   };
-  const farewellSparks = Array.from({ length: 108 }, (_, i) => ({
-    position: i / 107,
+  let farewellSparks;
+  const farewellPool = Array.from({ length: 108 }, (_, i) => ({
     x: (random() - 0.5) * (i % 3 ? 3 : 15),
     y: (random() - 0.5) * (i % 3 ? 3 : 15),
-    drift: random() - 0.5,
-    phase: random() * turn,
-    size: 0.8 + random() * 1.18,
+    speedX: (random() - 0.5) * 42,
+    speedY: 9 + random() * 28,
+    size: 0.85 + random() * 1.35,
     color: random() < 0.6 ? 3 : 0,
   }));
   const pointerDust = [];
@@ -1272,16 +1272,20 @@
     lastPointer = { x, y, time: now, id: event.pointerId };
   }
 
+  function drawDust(particle, x, y, age, brightness = 1) {
+    const opacity = 1 - ramp(0.04, 0.82, age);
+    x += particle.speedX * age;
+    y -= particle.speedY * age;
+    const size = particle.size * (0.55 + opacity * 0.45);
+    if (particle.size > 1.92) drawGlint(x, y, size, particle.color, opacity * brightness);
+    else drawLight(x, y, size, particle.color, opacity * brightness);
+  }
+
   function drawPointerDust(time) {
     while (pointerDust.length && time - pointerDust[0].time > 0.82) pointerDust.shift();
     for (const particle of pointerDust) {
       const age = Math.max(0, time - particle.time);
-      const opacity = 1 - ramp(0.04, 0.82, age);
-      const x = particle.x + particle.speedX * age;
-      const y = particle.y - particle.speedY * age;
-      const size = particle.size * (0.55 + opacity * 0.45);
-      if (particle.size > 1.92) drawGlint(x, y, size, particle.color, opacity);
-      else drawLight(x, y, size, particle.color, opacity);
+      drawDust(particle, particle.x, particle.y, age);
     }
   }
 
@@ -1330,6 +1334,11 @@
     const cx = width * (mobile ? 0.228 : 0.49);
     const cy = treeTop + treeHeight * (mobile ? 0.215 : 0.26);
     const r = Math.min(width * (mobile ? 0.128 : 0.068), treeHeight * 0.15);
+    // Keep the spacing consistent on smaller hearts without reseeding the tree.
+    const count = Math.min(farewellPool.length, Math.max(40, Math.round(r * 1.35)));
+    farewellSparks = farewellPool.slice(0, count).map((spark, i) => ({
+      ...spark, position: i / (count - 1),
+    }));
     // One slightly tilted, hand-drawn loop from the tip through the notch and back.
     const loop = [
       [0.06, 0.94], [-0.26, 0.51], [-1.02, 0.16], [-1, -0.4],
@@ -1412,7 +1421,7 @@
   function drawComet(path, t, tail, color, size) {
     const end = clamp(t);
     const start = clamp(t - tail);
-    const alpha = (path === exitTrail ? 1 : ramp(0, 0.12, t)) * (1 - ramp(1, 1 + tail, t));
+    const alpha = ramp(0, 0.12, t) * (1 - ramp(1, 1 + tail, t));
     if (!alpha) return;
     traceTrail(path, start, end, lightColors[color][0], 0.7 * alpha, 1.35 * scale);
     for (let i = 0; i < 24; i++) {
@@ -1430,30 +1439,42 @@
     }
   }
 
+  function drawDustTrail(path, t, tail) {
+    // Keep the particles anchored to their release points, even at low frame rates.
+    for (const spark of farewellSparks) {
+      const age = (t - spark.position) / tail;
+      if (age < 0) break;
+      if (age >= 1) continue;
+      const p = trailPoint(path, spark.position);
+      drawDust(spark, p.x, p.y, age * 0.82);
+    }
+    if (t <= 1) {
+      const head = trailPoint(path, t);
+      drawGlint(head.x, head.y, 2.6 * scale, 0, 1);
+    }
+  }
+
   function drawFarewell(time) {
     if (departureStart === null || reducedMotion.matches) return;
     const elapsed = time - departureStart / 1000;
     if (elapsed < 0 || elapsed >= farewellEnd) return;
-    drawComet(sleighTrail, elapsed / heartStart, 0.34, 0, 3.8);
+    if (elapsed < heartStart + 0.82) drawDustTrail(sleighTrail, elapsed / heartStart, 0.82 / heartStart);
     if (elapsed < heartStart) return;
     const drawn = clamp((elapsed - heartStart) / (heartEnd - heartStart));
     const erased = clamp((elapsed - heartFade) / (heartGone - heartFade));
-    traceTrail(heartTrail, erased, drawn, "#ff769f", 0.95, 1.8 * scale);
     for (const spark of farewellSparks) {
       if (spark.position > drawn) break;
       const release = heartFade + (heartGone - heartFade) * spark.position;
-      const age = ramp(release, release + 0.48, elapsed);
-      if (age === 1) continue;
+      const age = Math.max(0, elapsed - release);
+      if (age >= 0.82) continue;
       const point = trailPoint(heartTrail, spark.position);
-      const x = point.x + (spark.x + 28 * spark.drift * age) * scale;
-      const y = point.y + (spark.y - age * (9 + spark.size * 9)) * scale;
-      const alpha = (0.63 + 0.32 * Math.sin(time * 4 + spark.phase)) * (1 - age);
-      drawLight(x, y, spark.size * scale, spark.color, alpha);
+      const shimmer = 0.8 + 0.2 * Math.sin(time * 4 + spark.speedY);
+      drawDust(spark, point.x + spark.x * scale, point.y + spark.y * scale, age, shimmer);
     }
     const head = trailPoint(heartTrail, drawn);
-    drawGlint(head.x, head.y, 4.2 * scale, 0, 1 - ramp(heartEnd, heartEnd + 0.48, elapsed));
+    drawGlint(head.x, head.y, 2.6 * scale, 0, 1 - ramp(heartEnd, heartEnd + 0.48, elapsed));
     if (elapsed >= heartGone) {
-      drawComet(exitTrail, (elapsed - heartGone) / exitDuration, exitTail, 3, 2.7);
+      drawDustTrail(exitTrail, (elapsed - heartGone) / exitDuration, exitTail);
     } else if (erased > 0) {
       const fade = trailPoint(heartTrail, erased);
       drawGlint(fade.x, fade.y, 2.7 * scale, 3, 0.9);

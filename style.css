@@ -330,6 +330,7 @@ textarea { resize: vertical; }
 .close-card { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #af8b65; border-radius: 50%; background: none; color: var(--red); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .close-card:hover { background: #f3dfc2; }
 #christmas-letter { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+#christmas-letter::backdrop { backdrop-filter: none; background: #06110cee; }
 #christmas-letter .letter-paper {
   margin: 0;
   max-height: calc(100vh - 32px);
@@ -337,7 +338,7 @@ textarea { resize: vertical; }
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(2rem, 5vw, 3.5rem) clamp(1.65rem, 6vw, 3rem);
-  box-shadow: 0 16px 90px #0008;
+  box-shadow: 0 14px 32px #0008;
   outline: 1px solid #c69d5b9c;
   outline-offset: -10px;
 }
@@ -370,7 +371,8 @@ textarea { resize: vertical; }
 }
 @keyframes deliver {
   0% { transform: translate(var(--from-x), var(--from-y)) rotate(10deg) scale(.14); }
-  36%, 69% { transform: none; opacity: 1; }
+  36% { transform: translateY(-4%) scale(1.025); opacity: 1; }
+  69% { transform: translateY(0) scale(1); opacity: 1; }
   100% { transform: translateY(54%) scale(.96); opacity: 0; visibility: hidden; }
 }
 @keyframes unseal {
@@ -379,8 +381,8 @@ textarea { resize: vertical; }
 }
 @keyframes lift-flap { to { transform: perspective(620px) rotateX(178deg); } }
 @keyframes unfold {
-  from { opacity: 0; transform: translateY(15%) scale(.72); clip-path: inset(36% 14%); }
-  to { opacity: 1; transform: none; clip-path: inset(-20%); }
+  from { opacity: 0; transform: translate3d(0, 14%, 0) scale(.74, .42); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes ink { from { opacity: 0; transform: translateY(7px); } }
 
