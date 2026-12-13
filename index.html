@@ -7,9 +7,9 @@
   <meta name="description" content="滑动点亮圣诞树，接过圣诞老人送来的贺卡">
   <title>圣诞来信｜雪地送信</title>
   <link rel="stylesheet" href="style.css">
-  <script src="tree.js" defer></script>
   <script src="card.js" defer></script>
   <script src="music.js" defer></script>
+  <script src="tree.js" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#scroll-cue">跳到特效控制</a>
@@ -41,8 +41,10 @@
           <img class="sleigh-image" src="assets/santa-sleigh.png" width="1120" height="560"
             alt="驯鹿拉着红色雪橇，圣诞老人举着一封信" draggable="false">
           <button class="tree-card" id="tree-card" type="button" data-open-card aria-label="打开贺卡"
-            aria-haspopup="dialog" hidden></button>
+            aria-haspopup="dialog" aria-controls="christmas-letter" hidden></button>
         </div>
+
+        <button class="cabin-light" id="cabin-light" type="button" aria-label="小屋灯光与流星雨" aria-pressed="false" hidden></button>
 
         <button class="gift-hotspot" id="green-gift" type="button" aria-label="查看礼物"
           aria-haspopup="dialog" aria-controls="gift-dialog" hidden></button>
@@ -93,6 +95,7 @@
   </dialog>
 
   <dialog class="letter" id="christmas-letter" aria-labelledby="card-recipient">
+    <div class="letter-opening paper-envelope" aria-hidden="true"><span class="wax-seal">✦</span></div>
     <article class="letter-paper">
       <form method="dialog" class="close-form">
         <button class="close-card" type="submit" aria-label="关闭贺卡" autofocus>×</button>
@@ -102,7 +105,16 @@
       <p id="card-message">愿你今晚睡得安稳，明早醒来有好心情
 愿新的一年，有人陪你走很远的路，也有许多小事让你忍不住笑
 圣诞快乐！</p>
-      <p id="card-sender">—— 圣诞来信</p>
+      <footer class="letter-signature">
+        <svg viewBox="0 0 100 50" width="88" aria-hidden="true" fill="none">
+          <path d="M4 43Q36 41 85 9M22 40Q45 29 45 5M31 37Q51 31 83 43" stroke="#b28a46" stroke-width="1.5"/>
+          <path fill="#38604b" d="M39 28Q24 25 27 8Q40 12 39 28M41 23Q43 7 60 5Q56 20 41 23M55 26Q56 12 73 10Q71 22 55 26M68 20Q78 12 92 22Q77 27 68 20M56 35Q69 27 82 34Q68 43 56 35M42 35Q58 34 64 47Q49 46 42 35"/>
+          <g fill="#ab3c36" stroke="#ffebbd">
+            <circle cx="36" cy="28" r="5"/><circle cx="44" cy="32" r="5"/><circle cx="35" cy="37" r="5"/>
+          </g>
+        </svg>
+        <p id="card-sender">—— 圣诞来信</p>
+      </footer>
     </article>
   </dialog>
   <dialog class="letter gift-dialog" id="gift-dialog" aria-label="礼物">
